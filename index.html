@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaFácil — Tu viaje urbano</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- MODAL DE PERMISOS OBLIGATORIOS (UBICACIÓN Y VOZ) -->
+  <div id="permissions-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-emoji">📍🎙️</div>
+      <h2>Activa ubicación y voz</h2>
+      <p>Para mostrarte la ruta cerca de ti y guiarte sin usar las manos.</p>
+      <button id="btn-grant-permissions" class="btn btn-blue btn-full">Permitir ubicación y voz</button>
+      <button id="btn-skip-permissions" class="btn btn-ghost btn-full">Entrar sin permisos</button>
+      <span id="perm-status-msg" class="perm-feedback"></span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       LOGIN RESPONSIVE (CELULAR Y COMPUTADORA)
+  ========================================================== -->
+  <section id="login-screen" class="login-layout">
+    <div class="login-hero">
+      <span class="pill-black">Movilidad Urbana</span>
+      <h1>Tu ciudad conectada en una sola ruta.</h1>
+      <p>Bus, corredores, ciclovías y bicis públicas con horarios claros y guía por voz.</p>
+    </div>
+
+    <div class="login-box-wrap">
+      <form id="login-form" class="login-box">
+        <div class="brand-title">
+          <span class="dot-blue"></span> RutaFácil
+        </div>
+        <h2>Iniciar sesión</h2>
+        <p class="muted">Ingresa para ver tus rutas</p>
+
+        <label for="user-email">Correo o celular</label>
+        <input type="text" id="user-email" value="usuario@lima.pe" required />
+
+        <label for="user-pass">Contraseña</label>
+        <input type="password" id="user-pass" value="123456" required />
+
+        <button type="submit" class="btn btn-blue btn-full">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       APP PRINCIPAL SAAS (60% AZUL | 30% BLANCO | 10% NEGRO)
+  ========================================================== -->
+  <div id="app-shell" class="app-wrap hidden">
+
+    <!-- BARRA SUPERIOR SIMPLE -->
+    <header class="navbar">
+      <div class="nav-brand">
+        <span class="dot-white"></span>
+        <strong>RutaFácil</strong>
+        <span class="live-tag">● Rutas al día</span>
+      </div>
+
+      <nav class="nav-steps">
+        <button class="nav-tab active" data-screen="screen-2">1. Buscar</button>
+        <button class="nav-tab" data-screen="screen-3">2. Ruta y Gasto</button>
+        <button class="nav-tab" data-screen="screen-1">3. En camino</button>
+      </nav>
+
+      <button id="btn-logout" class="btn btn-white-outline btn-sm">Salir</button>
+    </header>
+
+    <!-- ALERTA DE FALLO EN ESTACIÓN + SOLUCIÓN AUTOMÁTICA -->
+    <div id="station-alert" class="station-alert">
+      <div class="alert-text">
+        <span class="pill-black">Aviso</span>
+        <span id="alert-msg">Demora en Estación Central. Tenemos una ruta rápida lista.</span>
+      </div>
+      <div class="alert-btns">
+        <button id="btn-accept-fix" class="btn btn-white btn-sm">Aceptar solución</button>
+        <button id="btn-close-alert" class="btn btn-link btn-sm">Ignorar</button>
+      </div>
+    </div>
+
+    <!-- BARRA DE CONFIRMACIÓN Y CANCELACIÓN SIEMPRE VISIBLE -->
+    <div class="sticky-status">
+      <span id="global-trip-label">Destino: <strong>Gamarra</strong> · Listo para salir</span>
+      <div class="sticky-btns">
+        <button id="global-confirm" class="btn btn-blue btn-sm">Confirmar</button>
+        <button id="global-cancel" class="btn btn-black btn-sm">Cancelar</button>
+      </div>
+    </div>
+
+    <main class="main-container">
+
+      <!-- =========================================================
+           PANTALLA 2:
+           1. Arriba: Buscador de destino
+           2. Abajo: El destino
+           3. Abajo: Los horarios
+      ========================================================== -->
+      <section id="screen-2" class="screen active">
+        <!-- ARRIBA: BUSCADOR DE DESTINO -->
+        <div class="card">
+          <label for="search-input" class="section-label">¿A dónde vas?</label>
+          <div class="search-bar">
+            <input type="text" id="search-input" placeholder="Escribe tu destino..." value="Gamarra" />
+            <button id="btn-search" class="btn btn-blue">Buscar</button>
+          </div>
+          <div class="chips-row">
+            <button class="chip active" data-dest="Gamarra">Gamarra</button>
+            <button class="chip" data-dest="Miraflores">Miraflores</button>
+            <button class="chip" data-dest="San Borja">San Borja</button>
+          </div>
+        </div>
+
+        <!-- ABAJO: EL DESTINO -->
+        <div class="card dest-card">
+          <div>
+            <span class="eyebrow">Destino elegido</span>
+            <h2 id="s2-dest-title">Gamarra</h2>
+            <p id="s2-dest-sub" class="muted">Bus vecinal + Ciclovía Av. Aviación · 28 min</p>
+          </div>
+          <button class="btn btn-blue" onclick="switchScreen('screen-3')">Ver ruta →</button>
+        </div>
+
+        <!-- ABAJO: LOS HORARIOS -->
+        <div class="card">
+          <div class="card-top">
+            <h3>Horarios claros</h3>
+            <span class="muted small">En vivo</span>
+          </div>
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>Transporte</th>
+                <th>Sale en</th>
+                <th>Cada</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+
+      <!-- =========================================================
+           PANTALLA 3:
+           1. Arriba: Tu ruta Gamarra
+           2. Abajo: 2 botones de Ir y Cancelar
+           3. Abajo: El esfuerzo (total indicado y acumulado)
+           4. Abajo: El gasto
+           5. Abajo: Como la ruta (MAPA VECTORIAL DIBUJADO CLARO)
+      ========================================================== -->
+      <section id="screen-3" class="screen">
+        <!-- ARRIBA: TU RUTA GAMARRA -->
+        <div class="hero-card">
+          <span class="eyebrow-white">Resumen</span>
+          <h2>Tu ruta: <span id="s3-dest-name">Gamarra</span></h2>
+          <p id="s3-summary">Bus Vecinal + Bici Pública · Llegas en 28 min</p>
+        </div>
+
+        <!-- ABAJO: 2 BOTONES DE IR Y CANCELAR -->
+        <div class="two-buttons">
+          <button id="btn-ir" class="btn btn-blue btn-big">Ir</button>
+          <button id="btn-cancelar" class="btn btn-black btn-big">Cancelar</button>
+        </div>
+
+        <!-- ABAJO: EL ESFUERZO -->
+        <div class="card">
+          <h3>Esfuerzo físico</h3>
+          <div class="split-stats">
+            <div class="stat-pill">
+              <span class="muted small">En este viaje</span>
+              <strong id="s3-effort-now">18 min activos</strong>
+              <span id="s3-effort-detail" class="small">1.2 km bici + 400 m a pie</span>
+            </div>
+            <div class="stat-pill">
+              <span class="muted small">Acumulado semana</span>
+              <strong id="s3-effort-week">1 hr 45 min</strong>
+              <span class="small">6.8 km recorridos</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ABAJO: EL GASTO -->
+        <div class="card cost-card">
+          <div>
+            <span class="muted small">Gasto total</span>
+            <h3 id="s3-cost" class="big-price">S/ 2.50</h3>
+            <p id="s3-cost-detail" class="muted small">Bus S/ 2.00 + Bici pública S/ 0.50</p>
+          </div>
+          <span class="pill-black">Ahorras S/ 9.50</span>
+        </div>
+
+        <!-- ABAJO: COMO LA RUTA (MAPA DIBUJADO) -->
+        <div class="card">
+          <div class="card-top">
+            <h3>Cómo es la ruta</h3>
+            <span id="s3-map-badge" class="badge-blue">28 min</span>
+          </div>
+          <div id="svg-map-preview" class="drawn-map-wrap"></div>
+          <div id="s3-route-legend" class="route-legend"></div>
+        </div>
+      </section>
+
+
+      <!-- =========================================================
+           PANTALLA 1:
+           1. Arriba: Tu destino: Gamarra
+           2. Abajo: Activación por voz para indicaciones sin manos
+           3. Abajo: La ruta (MAPA DIBUJADO EN VIVO + PASOS CLAROS)
+      ========================================================== -->
+      <section id="screen-1" class="screen">
+        <!-- ARRIBA: TU DESTINO: GAMARRA -->
+        <div class="hero-card">
+          <span class="eyebrow-white">En camino</span>
+          <h2>Tu destino: <span id="s1-dest-name">Gamarra</span></h2>
+          <p id="s1-eta">Llegada estimada: 12:57 PM</p>
+        </div>
+
+        <!-- ABAJO: ACTIVACIÓN POR VOZ SIN MANOS -->
+        <div class="card voice-card">
+          <div class="voice-top">
+            <div>
+              <h3>Guía por voz (sin manos)</h3>
+              <p id="voice-status" class="muted small">Toca el botón y pregunta: "¿Dónde bajo?" o "Siguiente paso"</p>
+            </div>
+            <button id="btn-voice" class="btn btn-blue">🎙️ Activar voz</button>
+          </div>
+          <div class="voice-chips">
+            <button class="v-chip" data-q="siguiente">¿Siguiente paso?</button>
+            <button class="v-chip" data-q="fallo">¿Hay fallos en la ruta?</button>
+          </div>
+        </div>
+
+        <!-- ABAJO: LA RUTA (MAPA DIBUJADO + INDICACIONES) -->
+        <div class="card">
+          <div class="card-top">
+            <h3>La ruta</h3>
+            <button id="btn-s1-cancel" class="btn btn-black btn-sm">Cancelar viaje</button>
+          </div>
+          <div id="svg-map-live" class="drawn-map-wrap"></div>
+          <ol id="s1-steps" class="clean-steps"></ol>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
